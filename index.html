@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>r2m — records to map. Your paper records, on an accurate map you own.</title>
+<meta name="description" content="r2m turns historical paper records — cemetery ledgers, plats, deeds, card files — into an accurate, queryable map your organization owns outright. Open stack, AI-leveraged, every feature traceable to its source.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4ecdc;
+  --paper-deep:#ece1c8;
+  --ink:#21303f;
+  --cyan:#1d3a5f;
+  --cyanotype:#16304e;
+  --rule-red:#b34a4a;
+  --rule-red-soft:#c98080;
+  --moss:#3f6b4f;
+  --mono:'IBM Plex Mono',monospace;
+  --display:'Fraunces',serif;
+  --body:'Newsreader',serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--body);
+  font-size:1.125rem;
+  line-height:1.65;
+  /* faint laid-paper texture */
+  background-image:
+    repeating-linear-gradient(0deg, rgba(33,48,63,.022) 0 1px, transparent 1px 28px),
+    radial-gradient(ellipse at 20% -10%, rgba(179,74,74,.05), transparent 55%),
+    radial-gradient(ellipse at 110% 30%, rgba(29,58,95,.05), transparent 50%);
+}
+::selection{background:var(--rule-red);color:var(--paper)}
+a{color:var(--cyan)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 1.5rem}
+
+/* ledger double-rule, the 1897 register's red lines */
+.double-rule{border:0;border-top:1px solid var(--rule-red);position:relative;margin:0}
+.double-rule::after{content:"";position:absolute;left:0;right:0;top:2px;border-top:1px solid var(--rule-red-soft)}
+
+/* header */
+header{padding:1.4rem 0 1.1rem;position:sticky;top:0;background:color-mix(in srgb,var(--paper) 92%, white 0%);backdrop-filter:blur(6px);z-index:50;border-bottom:1px solid rgba(33,48,63,.12)}
+.hrow{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
+.wordmark{font-family:var(--mono);font-weight:500;font-size:1.25rem;letter-spacing:.02em;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);padding:.15rem .55rem .2rem;border-radius:2px}
+.wordmark b{color:var(--rule-red);font-weight:500}
+nav{display:flex;gap:1.4rem;font-family:var(--mono);font-size:.8rem;letter-spacing:.04em}
+nav a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent}
+nav a:hover{border-bottom-color:var(--rule-red)}
+@media(max-width:640px){nav{display:none}}
+
+/* hero */
+.hero{padding:5.5rem 0 3.5rem;position:relative;overflow:hidden}
+.kicker{font-family:var(--mono);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--rule-red)}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(2.4rem,6vw,4.3rem);line-height:1.04;letter-spacing:-.01em;margin:.9rem 0 1.4rem;max-width:18ch}
+.hero p.lede{font-size:clamp(1.15rem,2.2vw,1.4rem);max-width:34em;color:#33424f}
+.cta-row{display:flex;gap:1rem;margin-top:2.2rem;flex-wrap:wrap}
+.btn{font-family:var(--mono);font-size:.92rem;text-decoration:none;padding:.8rem 1.5rem;border-radius:2px;letter-spacing:.02em}
+.btn-primary{background:var(--cyanotype);color:var(--paper);box-shadow:3px 3px 0 var(--rule-red)}
+.btn-primary:hover{transform:translate(1px,1px);box-shadow:2px 2px 0 var(--rule-red)}
+.btn-ghost{border:1.5px solid var(--ink);color:var(--ink)}
+.btn-ghost:hover{background:rgba(33,48,63,.06)}
+.reveal{opacity:0;transform:translateY(14px);animation:rise .8s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.d1{animation-delay:.05s}.d2{animation-delay:.18s}.d3{animation-delay:.32s}.d4{animation-delay:.46s}
+
+/* proof chain */
+.proof{padding:3.5rem 0 4rem}
+.proof h2,.section h2{font-family:var(--display);font-weight:600;font-size:clamp(1.7rem,3.6vw,2.5rem);line-height:1.12;margin-bottom:.6rem}
+.section .sub{color:#4a5a68;max-width:42em;margin-bottom:2.2rem}
+.chain{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.2rem;margin-top:2.2rem}
+@media(max-width:840px){.chain{grid-template-columns:1fr}}
+.card{background:#fffdf7;border:1px solid rgba(33,48,63,.16);border-radius:3px;overflow:hidden;box-shadow:0 1px 0 rgba(33,48,63,.08), 4px 5px 0 rgba(33,48,63,.06)}
+.card img{display:block;width:100%;height:230px;object-fit:cover;border-bottom:1px solid rgba(33,48,63,.14)}
+.card .pad{padding:1rem 1.1rem 1.2rem}
+.step{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--rule-red)}
+.card h3{font-family:var(--display);font-size:1.2rem;font-weight:600;margin:.35rem 0 .4rem}
+.card p{font-size:.98rem;color:#3d4c5a}
+.chain-caption{margin-top:1.6rem;font-style:italic;color:#4a5a68;max-width:46em}
+.chain-caption b{font-style:normal}
+
+/* dark cyanotype band */
+.band{background:var(--cyanotype);color:#e9eef5;padding:4.5rem 0;position:relative}
+.band::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(ellipse at 15% 20%, rgba(255,255,255,.06), transparent 45%),
+  repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 90px);pointer-events:none}
+.band h2{font-family:var(--display);font-weight:600;font-size:clamp(1.7rem,3.6vw,2.5rem);margin-bottom:.7rem}
+.band .sub{color:#b9c6d6;max-width:44em;margin-bottom:2.4rem}
+.gates{display:grid;grid-template-columns:repeat(4,1fr);gap:1.1rem}
+@media(max-width:840px){.gates{grid-template-columns:repeat(2,1fr)}}
+.gate{border:1px solid rgba(233,238,245,.25);border-radius:3px;padding:1.1rem 1.1rem 1rem;background:rgba(255,255,255,.03)}
+.gate .num{font-family:var(--mono);font-size:clamp(1.5rem,3vw,2.1rem);color:#fff}
+.gate .num span{color:#8fb0d8;font-size:.65em}
+.gate .lbl{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#9fb3c9;margin-top:.4rem}
+.band .note{margin-top:2rem;color:#b9c6d6;font-style:italic;max-width:50em}
+.band .note b{color:#fff;font-style:normal}
+
+/* value & layout sections */
+.section{padding:4.5rem 0}
+.vals{display:grid;grid-template-columns:repeat(2,1fr);gap:1.3rem 2.4rem;margin-top:1.4rem}
+@media(max-width:760px){.vals{grid-template-columns:1fr}}
+.val{border-top:1px solid var(--rule-red);padding-top:1rem;position:relative}
+.val::after{content:"";position:absolute;left:0;right:0;top:2px;border-top:1px solid var(--rule-red-soft)}
+.val h3{font-family:var(--display);font-size:1.25rem;font-weight:600;margin:.2rem 0 .35rem}
+.val p{font-size:1rem;color:#3d4c5a}
+.val .n{font-family:var(--mono);font-size:.75rem;color:var(--rule-red)}
+
+/* services */
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:2rem}
+@media(max-width:840px){.tiers{grid-template-columns:1fr}}
+.tier{background:#fffdf7;border:1px solid rgba(33,48,63,.16);border-radius:3px;padding:1.5rem 1.4rem;display:flex;flex-direction:column;box-shadow:4px 5px 0 rgba(33,48,63,.06)}
+.tier.feature{border:1.5px solid var(--cyanotype);box-shadow:4px 5px 0 rgba(179,74,74,.35)}
+.tier h3{font-family:var(--display);font-size:1.3rem;font-weight:600}
+.tier .price{font-family:var(--mono);color:var(--rule-red);margin:.4rem 0 1rem;font-size:.95rem}
+.tier ul{list-style:none;font-size:.98rem;color:#3d4c5a;flex:1}
+.tier li{padding:.32rem 0 .32rem 1.3rem;position:relative}
+.tier li::before{content:"›";position:absolute;left:.2rem;color:var(--rule-red);font-family:var(--mono)}
+.tier .tag{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--paper);background:var(--cyanotype);display:inline-block;padding:.2rem .55rem;border-radius:2px;margin-bottom:.8rem;align-self:flex-start}
+
+/* who */
+.who{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.6rem}
+.chip{font-family:var(--mono);font-size:.82rem;border:1px solid rgba(33,48,63,.35);padding:.42rem .85rem;border-radius:999px;color:#33424f;background:rgba(255,253,247,.7)}
+.segs{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem;margin-top:2rem}
+@media(max-width:900px){.segs{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.segs{grid-template-columns:1fr}}
+.seg{background:#fffdf7;border:1px solid rgba(33,48,63,.16);border-radius:3px;padding:1.15rem 1.15rem 1rem;box-shadow:3px 4px 0 rgba(33,48,63,.05)}
+.seg h3{font-family:var(--display);font-size:1.12rem;font-weight:600;margin-bottom:.55rem}
+.seg ul{list-style:none;font-size:.92rem;color:#3d4c5a}
+.seg li{padding:.24rem 0 .24rem 1.15rem;position:relative;line-height:1.45}
+.seg li::before{content:"›";position:absolute;left:.1rem;color:var(--rule-red);font-family:var(--mono)}
+.seg .seg-kicker{font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--rule-red)}
+
+/* about + contact */
+.about{display:grid;grid-template-columns:1.2fr .8fr;gap:3rem;align-items:start}
+@media(max-width:840px){.about{grid-template-columns:1fr}}
+.about img{width:100%;border:1px solid rgba(33,48,63,.2);border-radius:3px;box-shadow:5px 6px 0 rgba(33,48,63,.08)}
+.contact{background:var(--paper-deep);border-top:1px solid var(--rule-red);position:relative;padding:4.5rem 0}
+.contact::after{content:"";position:absolute;left:0;right:0;top:2px;border-top:1px solid var(--rule-red-soft)}
+.contact h2{font-family:var(--display);font-weight:600;font-size:clamp(1.9rem,4vw,2.8rem);max-width:20ch}
+.contact p{max-width:40em;margin:.9rem 0 1.8rem;color:#3d4c5a}
+footer{padding:2.2rem 0 3rem;font-family:var(--mono);font-size:.78rem;color:#5a6a78;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+footer a{color:#5a6a78}
+
+/* scroll reveal */
+.sr{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.sr.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hrow">
+    <a class="wordmark" href="#top">r2m<b>.</b></a>
+    <nav>
+      <a href="#proof">Proof</a>
+      <a href="#method">Method</a>
+      <a href="#value">What you get</a>
+      <a href="#services">Services</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <div class="kicker reveal d1">records → map · an archival digitization practice</div>
+    <h1 class="reveal d2">Your records already know where everything is.</h1>
+    <p class="lede reveal d3">Interment ledgers, plat books, deeds, card files — decades of answers,
+    locked on paper. <b>r2m</b> turns them into an accurate, queryable map your organization
+    owns outright: open-source stack, AI-accelerated reading, and a provenance trail from
+    every point on the map back to the page it came from.</p>
+    <div class="cta-row reveal d4">
+      <a class="btn btn-primary" href="#proof">See a real record found ↓</a>
+      <a class="btn btn-ghost" href="#contact">Start a pilot</a>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><hr class="double-rule"></div>
+
+<section class="proof section" id="proof">
+  <div class="wrap">
+    <h2 class="sr">Alfred Reed, interred April 7, 1897.<br>Found in one click.</h2>
+    <p class="sub sr">A public-domain demonstration, end to end, from a real cemetery's real records —
+    no retouching, no hand-waving.</p>
+    <div class="chain">
+      <div class="card sr">
+        <img src="assets/ledger.jpg" alt="1897 interment register, Lindenwood Cemetery Co., handwritten ledger page">
+        <div class="pad">
+          <div class="step">01 · The ledger</div>
+          <h3>An 1897 register page</h3>
+          <p>Handwritten interment record: Alfred Reed, age 30 — <em>Lot “a.g.”, Section U.</em>
+          Read by AI, transcribed verbatim, every field scored for confidence.</p>
+        </div>
+      </div>
+      <div class="card sr">
+        <img src="assets/plat.jpg" alt="1890s cyanotype plat sheet of Section 23, Lindenwood Cemetery">
+        <div class="pad">
+          <div class="step">02 · The plat</div>
+          <h3>An 1890s cyanotype plat</h3>
+          <p>No grid, no coordinates, rotated off north. Georeferenced to <b>3.6&nbsp;m</b> accuracy —
+          and individual lot lines drawn in their true positions.</p>
+        </div>
+      </div>
+      <div class="card sr">
+        <img src="assets/map.jpg" alt="Modern web map with the historical plat overlaid and the grave location pinned">
+        <div class="pad">
+          <div class="step">03 · The answer</div>
+          <h3>A pin on a live map</h3>
+          <p>The ledger row joins to its section polygon. “Where is Alfred Reed buried?”
+          answers in seconds — with the original page attached as the receipt.</p>
+        </div>
+      </div>
+    </div>
+    <p class="chain-caption sr">That walk — <b>page → plat → pin</b> — is what your staff and your
+    public get for every record in the collection.</p>
+  </div>
+</section>
+
+<section class="band" id="method">
+  <div class="wrap">
+    <h2 class="sr">Accuracy is gated, not promised.</h2>
+    <p class="sub sr">Every map we deliver passes hard validation before anything is committed:
+    georeferencing must beat a meters threshold on held-out control points; uncertain
+    handwriting is routed to human review instead of guessed; geometry is checked before it
+    ever lands in your database. Numbers below are from the public Lindenwood demonstration.</p>
+    <div class="gates">
+      <div class="gate sr"><div class="num">3.6<span> m</span></div><div class="lbl">plat georeference RMSE</div></div>
+      <div class="gate sr"><div class="num">74<span> %</span></div><div class="lbl">fields auto-committed</div></div>
+      <div class="gate sr"><div class="num">100<span> %</span></div><div class="lbl">geometry validity</div></div>
+      <div class="gate sr"><div class="num">0<span> guesses</span></div><div class="lbl">unplaceable records are flagged, never invented</div></div>
+    </div>
+    <p class="note sr"><b>The review pass confirms — it doesn’t redo.</b> AI does the reading;
+    deterministic gates decide what commits; a human confirms the handful of flagged items.
+    That’s why this costs a fraction of traditional digitization.</p>
+  </div>
+</section>
+
+<section class="section" id="scale">
+  <div class="wrap">
+    <h2 class="sr">Proven at archive scale:<br>thousands of pages, five centuries</h2>
+    <p class="sub sr">Before r2m had a name, the method digitized an entire family archive —
+    censuses, muster rolls, land patents, vital records, funeral cards, photographs —
+    into one queryable GIS database with a public map a non-technical audience uses every week.</p>
+    <div class="card sr" style="margin-top:1.6rem">
+      <img src="assets/genealogy.jpg" alt="Public genealogy web map: migration lines from Europe to the American Midwest, era filters, time slider, 835 people across 646 places, 1515–2025" style="height:auto;max-height:560px">
+      <div class="pad" style="display:flex;gap:2.2rem;flex-wrap:wrap;align-items:baseline">
+        <div><div class="step" style="color:var(--cyan)">people</div><div style="font-family:var(--mono);font-size:1.5rem">835</div></div>
+        <div><div class="step" style="color:var(--cyan)">mapped places</div><div style="font-family:var(--mono);font-size:1.5rem">646</div></div>
+        <div><div class="step" style="color:var(--cyan)">sources → citations</div><div style="font-family:var(--mono);font-size:1.5rem">168 → 507</div></div>
+        <div><div class="step" style="color:var(--cyan)">span</div><div style="font-family:var(--mono);font-size:1.5rem">1515–2025</div></div>
+        <div style="flex:1;min-width:16em"><p style="font-size:.95rem;color:#3d4c5a">Search, era filters, a time slider, migration lines,
+        and a sourced story page for every person — running on the same open stack every client receives.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="value">
+  <div class="wrap">
+    <h2 class="sr">What your organization actually gets</h2>
+    <div class="vals">
+      <div class="val sr"><div class="n">№ 1</div><h3>Answered phone calls</h3>
+        <p>“Where is my great-grandmother buried?” goes from forty-five volunteer-minutes with a
+        paper index to seconds — with the original ledger page attached.</p></div>
+      <div class="val sr"><div class="n">№ 2</div><h3>Sellable inventory</h3>
+        <p>Plot polygons joined to interment records reveal vacant, sellable lots.
+        For many cemeteries that found revenue pays for the project.</p></div>
+      <div class="val sr"><div class="n">№ 3</div><h3>Disaster-proofing</h3>
+        <p>Your plat book is probably the only copy of who-is-buried-where.
+        One fire, one flood — gone. Digitization is insurance, and it’s grant-fundable.</p></div>
+      <div class="val sr"><div class="n">№ 4</div><h3>Defensible answers</h3>
+        <p>Burial-rights disputes and funder questions need receipts. Every feature traces to the
+        scan and the exact text it came from.</p></div>
+      <div class="val sr"><div class="n">№ 5</div><h3>You own all of it</h3>
+        <p>Open-source stack — PostGIS database, QGIS project, web map. No license trap,
+        no vendor hostage situation. Walk away anytime; it still works.</p></div>
+      <div class="val sr"><div class="n">№ 6</div><h3>Recurring obligations, handled</h3>
+        <p>Veterans’ flag placement, perpetual-care audits, genealogy partnerships,
+        walking tours — easy when the records are a database, not a drawer.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><hr class="double-rule"></div>
+
+<section class="section" id="services">
+  <div class="wrap">
+    <h2 class="sr">Engagements</h2>
+    <p class="sub sr">Fixed prices, scoped honestly — the pilot exists so the project quote is accurate,
+    and accuracy gates are written into the agreement as promises.</p>
+    <div class="tiers">
+      <div class="tier sr">
+        <h3>Discovery pilot</h3>
+        <div class="price">$2,500 – $5,000 · 2–4 weeks</div>
+        <ul>
+          <li>One record series, end to end</li>
+          <li>Working sample map from your records</li>
+          <li>Collection inventory &amp; condition report</li>
+          <li>Accurate fixed-price quote for the full project</li>
+        </ul>
+      </div>
+      <div class="tier feature sr">
+        <span class="tag">core engagement</span>
+        <h3>Digitization project</h3>
+        <div class="price">$8,000 – $30,000 · fixed scope &amp; price</div>
+        <ul>
+          <li>Full collection: ledgers, plats, maps, card files</li>
+          <li>PostGIS database + QGIS project you own</li>
+          <li>Public or internal web map</li>
+          <li>Provenance report — every feature, sourced</li>
+          <li>Staff handoff &amp; training</li>
+        </ul>
+      </div>
+      <div class="tier sr">
+        <h3>Hosting &amp; “Ask”</h3>
+        <div class="price">$150 – $500 / month</div>
+        <ul>
+          <li>Managed database + web map hosting</li>
+          <li>“Ask your records” — cited answers from your own documents</li>
+          <li>Ongoing additions as new records surface</li>
+          <li>Grant-application support &amp; advisory available</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="who" style="padding-top:0">
+  <div class="wrap">
+    <h2 class="sr">Built for the organizations the GIS industry prices out</h2>
+    <p class="sub sr" style="margin-top:.6rem">Same machinery underneath — gated extraction, gated georeferencing,
+    a database you own — packaged for what your shelves actually hold. A few examples:</p>
+    <div class="segs">
+      <div class="seg sr"><div class="seg-kicker">cemeteries</div><h3>Cemetery associations</h3>
+        <ul><li>Interment ledgers → searchable burial database</li>
+            <li>Plot maps overlaid; lot lines drawn in true position</li>
+            <li>“Where is…” lookup map + vacant-lot inventory</li>
+            <li>Veterans’ grave index for flag placement</li></ul></div>
+      <div class="seg sr"><div class="seg-kicker">local history</div><h3>Historical societies</h3>
+        <ul><li>Map-drawer rescue: Sanborns &amp; plats, one layered viewer</li>
+            <li>Photo &amp; postcard geolocation — “then &amp; now” maps</li>
+            <li>Deeds &amp; tax ledgers → property-history index</li>
+            <li>Walking tours built from your own collections</li></ul></div>
+      <div class="seg sr"><div class="seg-kicker">conservation</div><h3>Land trusts</h3>
+        <ul><li>Easement deeds → authoritative boundary layer</li>
+            <li>Baseline-documentation maps per property</li>
+            <li>Monitoring atlas, accreditation-audit ready</li></ul></div>
+      <div class="seg sr"><div class="seg-kicker">genealogy</div><h3>Genealogical societies</h3>
+        <ul><li>Church records &amp; naturalizations → member maps</li>
+            <li>Volunteer cemetery transcriptions, united with plots</li>
+            <li>“Ask the archive” — cited answers from your holdings</li></ul></div>
+      <div class="seg sr"><div class="seg-kicker">water</div><h3>Watershed districts</h3>
+        <ul><li>Drillers’ well logs → aquifer point database</li>
+            <li>Drainage-tile records → “where are the tiles?” map</li>
+            <li>Paper monitoring records → analyzable time series</li></ul></div>
+      <div class="seg sr"><div class="seg-kicker">archives</div><h3>Universities &amp; archives</h3>
+        <ul><li>Grant-funded series → research-grade geodatabase</li>
+            <li>Scholarly provenance: citable methods, auditable AI</li>
+            <li>Classroom datasets &amp; public exhibitions</li></ul></div>
+      <div class="seg sr"><div class="seg-kicker">environmental</div><h3>Environmental consultants</h3>
+        <ul><li>Phase I ESA historical map packs, deadline-shaped</li>
+            <li>Site-history chronologies with citations</li></ul></div>
+      <div class="seg sr"><div class="seg-kicker">land records</div><h3>Title &amp; surveying firms</h3>
+        <ul><li>Deed-chain mapping; metes-and-bounds plotted &amp; closure-checked</li>
+            <li>Plat libraries &amp; corner records, indexed and georeferenced</li></ul></div>
+      <div class="seg sr"><div class="seg-kicker">heritage</div><h3>Railroads, museums &amp; more</h3>
+        <ul><li>ICC valuation maps overlaid on today’s landscape</li>
+            <li>Annexation-history atlases for planning commissions</li>
+            <li>Rural utility card files → field-ready asset maps</li></ul></div>
+    </div>
+    <p class="chain-caption sr" style="margin-top:1.8rem">Tribal nations and THPOs: cultural-resource and allotment
+    records are handled consent-first and access-controlled — the nation owns and hosts everything.</p>
+  </div>
+</section>
+
+<section class="section" id="about" style="padding-top:1rem">
+  <div class="wrap about">
+    <div>
+      <h2 class="sr">A working GIS professional,<br>not a software subscription</h2>
+      <p class="sr" style="margin-top:1rem;color:#3d4c5a">r2m is the solo practice of John Kenny — a GIS professional who
+      builds AI-assisted digitization pipelines by day and spent years tracing his own family
+      through exactly these records: ledgers, muster rolls, land patents, funeral cards.
+      The method here was proven on that material first, then on the public Lindenwood
+      Cemetery records you see above.</p>
+      <p class="sr" style="margin-top:.9rem;color:#3d4c5a">The stack is deliberately boring and open — PostGIS, QGIS, GDAL —
+      so what you receive outlives any vendor, including this one. The AI is deliberately
+      leashed — it reads and proposes; deterministic checks decide; you can audit every step.</p>
+    </div>
+    <img class="sr" src="assets/wide-map.jpg" alt="Wide map of committed record locations across the Midwest and New England">
+  </div>
+</section>
+
+</main>
+
+<section class="contact" id="contact">
+  <div class="wrap">
+    <h2 class="sr">Got a drawer, a vault, or a plat book?</h2>
+    <p class="sr">Send a photo of the shelf — that’s genuinely enough to start. You’ll get back an honest
+    read on what it would take, what it would cost, and whether a grant could cover it.</p>
+    <a class="btn btn-primary sr" href="mailto:jkenny2334@gmail.com?subject=r2m%20inquiry">Email r2m →</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem;padding:0">
+    <span>r2m · records → map</span>
+    <span>demonstration records: Lindenwood Cemetery, Fort Wayne, Ind. (public domain, Internet Archive)</span>
+  </div>
+</footer>
+
+<script>
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+}), {threshold:.12});
+document.querySelectorAll('.sr').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
